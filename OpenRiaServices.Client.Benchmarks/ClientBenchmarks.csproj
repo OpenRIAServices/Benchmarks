@@ -29,6 +29,7 @@
       <Project>{a10e76b5-bbab-4a2e-a884-8b70663255c2}</Project>
       <Name>OpenRiaServices.Client.DomainClients.Http</Name>
     </ProjectReference>-->
+    <ProjectReference Include="..\..\OpenRiaServices\src\OpenRiaServices.Client.DomainClients.Http\Framework\OpenRiaServices.Client.DomainClients.Http.csproj" />
     <ProjectReference Include="..\..\OpenRiaServices\src\OpenRiaServices.Client.Web\Framework\OpenRiaServices.Client.Web.csproj">
       <Project>{BDB2F9A3-5FC7-45FD-8496-B23752232688}</Project>
       <Name>OpenRiaServices.Client.Web</Name>

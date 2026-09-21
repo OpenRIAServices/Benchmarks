@@ -21,8 +21,7 @@ builder.Services.AddResponseCompression(o =>
         new[] { "application/msbin1", "application/msgpack", "application/msgpack2" });
 });
 builder.Services.AddOpenRiaServices()
-    .ClearSerializationProviders()
-    .AddXmlSerialization(false)    
+    .AddXmlSerialization(false)
     .AddMessagePackSerialization(true)
     ;
 

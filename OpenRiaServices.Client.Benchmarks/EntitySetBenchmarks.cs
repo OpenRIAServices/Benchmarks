@@ -13,7 +13,6 @@ using OpenRiaServices.Client;
 namespace ClientBenchmarks
 {
     [MemoryDiagnoser]
-    [ShortRunJob]
     public class EntitySetBenchmarks
     {
         private Helpers.EntitySetHelper.DynamicEntityContainer _entityContainer;
@@ -21,7 +20,7 @@ namespace ClientBenchmarks
         private EntitySet<City> _entitySet;
         private List<City> _cities;
 
-        [Params(10, 500, 5000, 50_000)]
+        [Params(/*10,*//* 500, 5000,*/ 50_000)]
         public int NumEntities { get; set; } = 500;
 
         [GlobalSetup]
@@ -48,6 +47,14 @@ namespace ClientBenchmarks
             {
                 _entitySet.Add(city);
             }
+        }
+
+        [Benchmark]
+        public void Load()
+        {
+            Setup();
+
+            _entityContainer.LoadEntities(GetCities());
         }
 
         [Benchmark]

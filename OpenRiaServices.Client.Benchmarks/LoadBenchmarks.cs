@@ -47,6 +47,7 @@ namespace ClientBenchmarks
                 cities.Add(new City { Name = "Name" + ToAlphaKey(i), CountyName = "Country", StateName = "SA" }
                 );
             }
+
             return cities;
         }
 

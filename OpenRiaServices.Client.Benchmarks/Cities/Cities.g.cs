@@ -482,7 +482,7 @@ namespace OpenRiaServices.Client.Benchmarks.Client.Cities
         /// Initializes a new instance of the <see cref="CityDomainContext"/> class.
         /// </summary>
         public CityDomainContext() : 
-                this(new Uri("Cities-CityDomainService.svc", UriKind.Relative))
+                this(new Uri("OpenRiaServices-Client-Benchmarks-Server-Cities-CityDomainService.svc", UriKind.Relative))
         {
         }
         
@@ -558,7 +558,28 @@ namespace OpenRiaServices.Client.Benchmarks.Client.Cities
             this.ValidateMethod("GetCitiesQuery", null);
             return base.CreateQuery<City>("GetCities", null, false, true);
         }
-        
+
+        /// <summary>
+        /// Gets an EntityQuery instance that can be used to load <see cref="City"/> entity instances using the 'GetCities' query.
+        /// </summary>
+        /// <returns>An EntityQuery that can be loaded to retrieve <see cref="City"/> entity instances.</returns>
+        public EntityQuery<City> GetCities_50Query()
+        {
+            this.ValidateMethod("GetCitiesQuery", null);
+            return base.CreateQuery<City>("GetCities_20_000", null, false, true);
+        }
+
+        /// <summary>
+        /// Gets an EntityQuery instance that can be used to load <see cref="City"/> entity instances using the 'GetCities' query.
+        /// </summary>
+        /// <returns>An EntityQuery that can be loaded to retrieve <see cref="City"/> entity instances.</returns>
+        public EntityQuery<City> GetCities_50_000Query()
+        {
+            this.ValidateMethod("GetCitiesQuery", null);
+            return base.CreateQuery<City>("GetCities_50_000", null, false, true);
+        }
+
+
         /// <summary>
         /// Gets an EntityQuery instance that can be used to load <see cref="City"/> entity instances using the 'GetCitiesInState' query.
         /// </summary>
@@ -945,7 +966,45 @@ namespace OpenRiaServices.Client.Benchmarks.Client.Cities
             /// <param name="result">The IAsyncResult returned from 'BeginGetCities'.</param>
             /// <returns>The 'QueryResult' returned from the 'GetCities' operation.</returns>
             QueryResult<City> EndGetCities(IAsyncResult result);
-            
+
+            [HasSideEffects(false)]
+            [OperationContract(AsyncPattern = true, Action = "http://tempuri.org/CityDomainService/GetCities", ReplyAction = "http://tempuri.org/CityDomainService/GetCitiesResponse")]
+            IAsyncResult BeginGetCities_50(AsyncCallback callback, object asyncState);
+            QueryResult<City> EndGetCities_50(IAsyncResult result);
+
+            /// <summary>
+            /// Asynchronously invokes the 'GetCities' operation.
+            /// </summary>
+            /// <param name="callback">Callback to invoke on completion.</param>
+            /// <param name="asyncState">Optional state object.</param>
+            /// <returns>An IAsyncResult that can be used to monitor the request.</returns>
+            [HasSideEffects(false)]
+            [OperationContract(AsyncPattern = true, Action = "http://tempuri.org/CityDomainService/GetCities", ReplyAction = "http://tempuri.org/CityDomainService/GetCitiesResponse")]
+            IAsyncResult BeginGetCities_20_000(AsyncCallback callback, object asyncState);
+
+            /// <summary>
+            /// Completes the asynchronous operation begun by 'BeginGetCities'.
+            /// </summary>
+            /// <param name="result">The IAsyncResult returned from 'BeginGetCities'.</param>
+            /// <returns>The 'QueryResult' returned from the 'GetCities' operation.</returns>
+            QueryResult<City> EndGetCities_20_000(IAsyncResult result);
+            /// <summary>
+            /// Asynchronously invokes the 'GetCities' operation.
+            /// </summary>
+            /// <param name="callback">Callback to invoke on completion.</param>
+            /// <param name="asyncState">Optional state object.</param>
+            /// <returns>An IAsyncResult that can be used to monitor the request.</returns>
+            [HasSideEffects(false)]
+            [OperationContract(AsyncPattern = true, Action = "http://tempuri.org/CityDomainService/GetCities", ReplyAction = "http://tempuri.org/CityDomainService/GetCitiesResponse")]
+            IAsyncResult BeginGetCities_50_000(AsyncCallback callback, object asyncState);
+
+            /// <summary>
+            /// Completes the asynchronous operation begun by 'BeginGetCities'.
+            /// </summary>
+            /// <param name="result">The IAsyncResult returned from 'BeginGetCities'.</param>
+            /// <returns>The 'QueryResult' returned from the 'GetCities' operation.</returns>
+            QueryResult<City> EndGetCities_50_000(IAsyncResult result);
+
             /// <summary>
             /// Asynchronously invokes the 'GetCitiesInState' operation.
             /// </summary>

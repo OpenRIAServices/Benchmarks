@@ -1,7 +1,6 @@
 ﻿extern alias server;
 
 using BenchmarkDotNet.Running;
-using ClientBenchmarks.Server;
 using OpenRiaServices.Client.Benchmarks.Client.Cities;
 using OpenRiaServices.Client;
 using System;
@@ -38,7 +37,7 @@ using System.Text;
 
 namespace ClientBenchmarks
 {
-  
+
 
     internal class Program
     {
@@ -60,18 +59,40 @@ namespace ClientBenchmarks
 
             if (onlyProfiling || (args.Length > 0 && args[0].Contains("profile")))
             {
+                var e2e = new E2Ebenchmarks();
+                e2e.GlobalSetup();
+                e2e.GetCititesReuseContext().GetAwaiter().GetResult();
+
                 var es = new EntitySetBenchmarks();
                 es.NumEntities = 50_000;
                 es.GlobalSetup();
 
+                var b = new EntityRefBenchmarks();
+                b.NumEntities = 50_000;
+
+                var load = new LoadBenchmarks();
+                load.NumEntities = 50_000;
+                load.GlobalSetup();
+
                 Console.WriteLine("Warmup ..");
                 es.Add();
-                es.AddAndDetach();
-                es.AddAndRemove();
-                es.Attach();
-                es.AttachAndDetach();
-                es.AttachAndModify();
-                es.AttachAndRemove();
+                //es.AddAndDetach();
+                //es.AddAndRemove();
+                //es.Attach();
+                //es.AttachAndDetach();
+                //es.AttachAndModify();
+                //es.AttachAndRemove();
+                es.EntityCollection_Add();
+
+                //b.LookupExisting_CompositeKey();
+                //b.LookupExisting_StringKey();
+                //b.MissingLookupExisting_StringKey();
+                //b.MissingKeyLookup_CompositeKey();
+                //b.ForeignKeyChange_StringKey();
+
+                load.LoadEntities();
+                load.LoadAndMergeEntities();
+                load.LoadAndRefreshEntities();
 
                 Console.WriteLine("Sleeping");
                 Thread.Sleep(5000);
@@ -82,13 +103,27 @@ namespace ClientBenchmarks
 
                 for (int i = 0; i < 10; ++i)
                 {
-                    es.Add();
-                    es.AddAndDetach();
-                    es.AddAndRemove();
-                    es.Attach();
-                    es.AttachAndDetach();
-                    es.AttachAndModify();
-                    es.AttachAndRemove();
+                    //b.LookupExisting_CompositeKey();
+                    //b.LookupExisting_StringKey();
+                    //b.MissingLookupExisting_StringKey();
+                    //b.MissingKeyLookup_CompositeKey();
+                    //b.ForeignKeyChange_StringKey();
+
+                    //es.Load();
+                    //es.Add();
+                    //es.AddAndDetach();
+                    //es.AddAndRemove();
+                    //es.Attach();
+                    //es.AttachAndDetach();
+                    //es.AttachAndModify();
+                    ////es.AttachAndRemove();
+                    //es.EntityCollection_Add();
+
+                    load.GlobalSetup();
+
+                    load.LoadEntities();
+                    //load.LoadAndMergeEntities();
+                    ////load.LoadAndRefreshEntities();
                 }
 
                 Console.WriteLine("Done..");
@@ -129,11 +164,14 @@ namespace ClientBenchmarks
             {
                 //BenchmarkRunner.Run<MemCopyBenchmarks>(null, args);
                 //BenchmarkRunner.Run<EntitySetBenchmarks>();
-                BenchmarkRunner.Run<LoadBenchmarks>();
-                //BenchmarkRunner.Run<E2Ebenchmarks>();
+                //BenchmarkRunner.Run<LoadBenchmarks>();
+                BenchmarkRunner.Run<E2Ebenchmarks>();
                 //BenchmarkRunner.Run<EntityBenchmarks>();
+                //BenchmarkRunner.Run<EntityRefBenchmarks>();
                 //BenchmarkRunner.Run<EntitySetBenchmarks>();
                 //BenchmarkRunner.Run<ChangeSetBenchmarks>();
+
+                //BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
             }
 
         }
@@ -235,8 +273,8 @@ namespace ClientBenchmarks
         private static async Task RunBenchmarksAsyncParallel()
         {
             var b = new E2Ebenchmarks();
-            b.DomainClient = DomainClientType.WcfBinary;
-            b.Start();
+            b.DomainClient = DomainClientType.HttpBinary;
+            b.GlobalSetup();
 
             await b.GetCititesReuseContext();
 
@@ -244,14 +282,14 @@ namespace ClientBenchmarks
             await b.RunBenchmarksAsyncParallel(100, 2);
 
             Console.WriteLine("RunBenchmarksAsyncParallel elapsed time is {0}", sw.Elapsed);
-            b.Stop();
+
         }
         private static async Task RunPipelined()
         {
             var b = new E2Ebenchmarks();
             b.NumEntities = 10;
-            b.DomainClient = DomainClientType.WcfBinary;
-            b.Start();
+            b.DomainClient = DomainClientType.HttpBinary;
+            b.GlobalSetup();
 
             await b.GetCititesReuseContext();
 
@@ -277,7 +315,6 @@ namespace ClientBenchmarks
 
             Console.WriteLine("RunPipelined elapsed time is {0} for 4 ", sw.Elapsed);
 
-            b.Stop();
         }
     }
 }

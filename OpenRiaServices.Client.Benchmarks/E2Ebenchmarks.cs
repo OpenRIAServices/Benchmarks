@@ -17,22 +17,18 @@ using server::OpenRiaServices.Hosting.Wcf;
 using server::OpenRiaServices.Server;
 #endif
 
-namespace ClientBenchmarks.Server
+namespace ClientBenchmarks
 {
     public enum DomainClientType
     {
-        WcfBinary,
         HttpBinary,
-        HttpBinaryWinHttp,
+        HttpMessagePack
     }
 
-    public class Http2CustomHandler : WinHttpHandler
+    public enum HostType
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, System.Threading.CancellationToken cancellationToken)
-        {
-            request.Version = new Version("2.0");
-            return base.SendAsync(request, cancellationToken);
-        }
+        AspNetCoreHttp,
+        AspNetCoreHttps,
     }
 
     [MemoryDiagnoser]
@@ -44,24 +40,32 @@ namespace ClientBenchmarks.Server
     //[RyuJitX64Job]
     public class E2Ebenchmarks
     {
-        Uri _uri = new Uri("http://localhost/Temporary_Listen_Addresses/Cities/Services/Citites.svc");
-        //Uri _clientUri = new Uri("http://localhost.fiddler/Temporary_Listen_Addresses/Cities/Services/Citites.svc");
         Uri _clientUri = new Uri("http://localhost/Temporary_Listen_Addresses/Cities/Services/Citites.svc");
 #if NET48
         DomainServiceHost _host;
 #endif
         CityDomainContext _ctx;
 
-        [Params(10, 100, 1000)]
+        [Params(100, 10_000)]
         public int NumEntities { get; set; } = 500;
 
         //[Params(DomainClientType.WcfBinary, DomainClientType.HttpBinary)]
-        [Params(DomainClientType.WcfBinary)]
+        [Params(DomainClientType.HttpMessagePack)]
         public DomainClientType DomainClient { get; set; }
+
+        [Params(HostType.AspNetCoreHttp)]
+        public HostType HostType { get; set; } = HostType.AspNetCoreHttp;
+
+
+        [Params(-1, 64, 256)]
+        public int BufferSizeKB { get; set; } = -1;
+
+        [Params(-1, 64)]
+        public int MinBufferSizeKB { get; set; } = -1;
 
         [GlobalSetup]
 
-        public void Start()
+        public void GlobalSetup()
         {
 #if NET48
 
@@ -76,32 +80,43 @@ namespace ClientBenchmarks.Server
 
             _host.Open();
 #endif
-            switch (DomainClient)
+
+
+            switch (HostType)
             {
-                case DomainClientType.HttpBinary:
-                    throw new NotImplementedException();
-                    //DomainContext.DomainClientFactory = new OpenRiaServices.Client.PortableWeb.WebApiDomainClientFactory();
+                case HostType.AspNetCoreHttp:
+                    _clientUri = new Uri("http://localhost:5260");
                     break;
-                case DomainClientType.HttpBinaryWinHttp:
-                    throw new NotImplementedException();
-                    /*DomainContext.DomainClientFactory = new OpenRiaServices.Client.PortableWeb.WebApiDomainClientFactory()
-                    {
-                        HttpClientHandler = new WinHttpHandler() { }
-                    };*/
+                case HostType.AspNetCoreHttps:
+                    _clientUri = new Uri("https://localhost:7116/");
                     break;
-#if NET48
-                case DomainClientType.WcfBinary:
-                    DomainContext.DomainClientFactory = new OpenRiaServices.Client.Web.WebDomainClientFactory();
-                    break;
-#endif
                 default:
                     throw new NotImplementedException();
             }
 
-            _ctx = new CityDomainContext(_clientUri);
-            CityDomainService.GetCitiesResult = CreateValidCities(NumEntities).ToList();
+            var httpClientHandler = new System.Net.Http.HttpClientHandler();
 
-            _ctx.LoadAsync(_ctx.GetCitiesQuery()).GetAwaiter().GetResult();
+            switch (DomainClient)
+            {
+                case DomainClientType.HttpBinary:
+                    DomainContext.DomainClientFactory = new OpenRiaServices.Client.DomainClients.BinaryHttpDomainClientFactory(_clientUri, httpClientHandler)
+                    {
+                         
+                    };
+                    break;
+                case DomainClientType.HttpMessagePack:
+                    DomainContext.DomainClientFactory = new OpenRiaServices.Client.DomainClients.MessagePackHttpDomainClientFactory(_clientUri, (uri) => new HttpClient(httpClientHandler))
+                    {
+                        ResponsePipeReaderOptions = new System.IO.Pipelines.StreamPipeReaderOptions(bufferSize: (BufferSizeKB <= -1) ? -1 : BufferSizeKB * 1024, minimumReadSize: (MinBufferSizeKB <= 0) ? -1 : MinBufferSizeKB * 1024)
+                    };
+
+                    break;
+
+                default:
+                    throw new NotImplementedException();
+            }
+
+            _ctx = new CityDomainContext();
         }
 
         public static IEnumerable<OpenRiaServices.Client.Benchmarks.Server.Cities.City> CreateValidCities(int num)
@@ -112,28 +127,28 @@ namespace ClientBenchmarks.Server
             }
         }
 
-        [GlobalCleanup]
-        public void Stop()
-        {
-#if NET48
-            _host.Close();
-#endif
-        }
 
         [Benchmark]
         public async Task<LoadResult<OpenRiaServices.Client.Benchmarks.Client.Cities.City>> GetCititesUniqueContext()
         {
-            CityDomainContext ctx = new CityDomainContext(_clientUri);
-            return await ctx.LoadAsync(ctx.GetCitiesQuery()).ConfigureAwait(false);
+            CityDomainContext ctx = new CityDomainContext();
+
+            var query = ctx.GetCitiesQuery()
+                .Take(NumEntities);
+
+            return await ctx.LoadAsync(query).ConfigureAwait(false);
         }
 
         [Benchmark]
         public async Task<LoadResult<OpenRiaServices.Client.Benchmarks.Client.Cities.City>> GetCititesReuseContext()
         {
-            return await _ctx.LoadAsync(_ctx.GetCitiesQuery()).ConfigureAwait(false);
+            var query = _ctx.GetCitiesQuery()
+             .Take(NumEntities);
+
+            return await _ctx.LoadAsync(query).ConfigureAwait(false);
         }
 
-        [Benchmark]
+        //[Benchmark]
         public Task<InvokeResult<string>> InvokeAsync()
         {
             return _ctx.EchoAsync("a");
