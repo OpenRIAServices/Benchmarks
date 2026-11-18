@@ -1,21 +1,11 @@
-﻿extern alias server;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Threading.Tasks;
 using BenchmarkDotNet.Attributes;
-using OpenRiaServices.Client.Benchmarks.Client.Cities;
-using OpenRiaServices.Client.Benchmarks.Server.Cities;
 using OpenRiaServices.Client;
-using OpenRiaServices.Client.Web;
-
-#if NET48
-using System.ServiceModel.Activation;
-using server::OpenRiaServices.Hosting.Wcf;
-using server::OpenRiaServices.Server;
-#endif
+using Cities;
 
 namespace ClientBenchmarks
 {
@@ -41,47 +31,29 @@ namespace ClientBenchmarks
     public class E2Ebenchmarks
     {
         Uri _clientUri = new Uri("http://localhost/Temporary_Listen_Addresses/Cities/Services/Citites.svc");
-#if NET48
-        DomainServiceHost _host;
-#endif
         CityDomainContext _ctx;
 
-        [Params(100, 10_000)]
+        [Params(/*100,*/ 50_000)]
         public int NumEntities { get; set; } = 500;
 
         //[Params(DomainClientType.WcfBinary, DomainClientType.HttpBinary)]
-        [Params(DomainClientType.HttpMessagePack)]
+        [Params(DomainClientType.HttpBinary)]
         public DomainClientType DomainClient { get; set; }
 
         [Params(HostType.AspNetCoreHttp)]
         public HostType HostType { get; set; } = HostType.AspNetCoreHttp;
 
 
-        [Params(-1, 64, 256)]
+//        [Params(4, 64, 256)]
         public int BufferSizeKB { get; set; } = -1;
 
-        [Params(-1, 64)]
+//        [Params(-1, 64)]
         public int MinBufferSizeKB { get; set; } = -1;
 
         [GlobalSetup]
 
         public void GlobalSetup()
         {
-#if NET48
-
-            _host = new DomainServiceHost(typeof(CityDomainService), _uri);
-
-            //other relevent code to configure host's end point etc
-            if (_host.Description.Behaviors.Contains(typeof(AspNetCompatibilityRequirementsAttribute)))
-            {
-                var compatibilityRequirementsAttribute = _host.Description.Behaviors[typeof(AspNetCompatibilityRequirementsAttribute)] as AspNetCompatibilityRequirementsAttribute;
-                compatibilityRequirementsAttribute.RequirementsMode = AspNetCompatibilityRequirementsMode.Allowed;
-            }
-
-            _host.Open();
-#endif
-
-
             switch (HostType)
             {
                 case HostType.AspNetCoreHttp:
@@ -107,7 +79,8 @@ namespace ClientBenchmarks
                 case DomainClientType.HttpMessagePack:
                     DomainContext.DomainClientFactory = new OpenRiaServices.Client.DomainClients.MessagePackHttpDomainClientFactory(_clientUri, (uri) => new HttpClient(httpClientHandler))
                     {
-                        ResponsePipeReaderOptions = new System.IO.Pipelines.StreamPipeReaderOptions(bufferSize: (BufferSizeKB <= -1) ? -1 : BufferSizeKB * 1024, minimumReadSize: (MinBufferSizeKB <= 0) ? -1 : MinBufferSizeKB * 1024)
+                        ResponsePipeReaderOptions = new System.IO.Pipelines.StreamPipeReaderOptions(bufferSize: (BufferSizeKB <= -1) ? -1 : BufferSizeKB * 1024, minimumReadSize: (MinBufferSizeKB <= 0) ? -1 : MinBufferSizeKB * 1024),
+//                        BufferResponseContent = true,
                     };
 
                     break;
@@ -119,17 +92,8 @@ namespace ClientBenchmarks
             _ctx = new CityDomainContext();
         }
 
-        public static IEnumerable<OpenRiaServices.Client.Benchmarks.Server.Cities.City> CreateValidCities(int num)
-        {
-            for (var i = 0; i < num; i++)
-            {
-                yield return new OpenRiaServices.Client.Benchmarks.Server.Cities.City { Name = "Name" + ChangeSetBenchmarks.ToAlphaKey(i), CountyName = "Country", StateName = "SA" };
-            }
-        }
-
-
-        [Benchmark]
-        public async Task<LoadResult<OpenRiaServices.Client.Benchmarks.Client.Cities.City>> GetCititesUniqueContext()
+        //[Benchmark]
+        public async Task<LoadResult<City>> GetCititesUniqueContext()
         {
             CityDomainContext ctx = new CityDomainContext();
 
@@ -140,7 +104,7 @@ namespace ClientBenchmarks
         }
 
         [Benchmark]
-        public async Task<LoadResult<OpenRiaServices.Client.Benchmarks.Client.Cities.City>> GetCititesReuseContext()
+        public async Task<LoadResult<City>> GetCititesReuseContext()
         {
             var query = _ctx.GetCitiesQuery()
              .Take(NumEntities);
@@ -163,7 +127,7 @@ namespace ClientBenchmarks
         public async Task RunBenchmarksAsyncParallel(int total = 1000, int concurrent = 8)
         {
             int outer = total / concurrent;
-            var tasks = new Task<LoadResult<OpenRiaServices.Client.Benchmarks.Client.Cities.City>>[concurrent];
+            var tasks = new Task<LoadResult<City>>[concurrent];
 
             for (int i = 0; i < outer; ++i)
             {

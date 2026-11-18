@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using BenchmarkDotNet.Attributes;
-using OpenRiaServices.Client.Benchmarks.Client.Cities;
+using Cities;
 using OpenRiaServices.Client;
 
 

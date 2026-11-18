@@ -12,7 +12,7 @@ namespace Server.Hosting.WCF
             Console.WriteLine("This is using 'raw DomainServiceHost' WCF hosting using, which is not really supported by OpenRia");
 
             Type type = typeof(CityDomainService);
-            Uri uri = new Uri("http://localhost/Temporary_Listen_Addresses/Cities/Services/Citites.svc")
+            Uri uri = new Uri("http://localhost/Temporary_Listen_Addresses/Cities/Services/Citites.svc");
             using (var host = new DomainServiceHost(type, uri))
             {
                 //other relevent code to configure host's end point etc

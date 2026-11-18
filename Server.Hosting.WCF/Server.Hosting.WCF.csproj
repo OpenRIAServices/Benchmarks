@@ -9,19 +9,13 @@
 
 	<ItemGroup>
 		<PackageReference Include="BenchmarkDotNet" Version="0.13.2" />
+		<PackageReference Include="OpenRiaServices.Hosting.Wcf" Version="5.11.0" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<Reference Include="System.ComponentModel.DataAnnotations" />
 		<Reference Include="System.ServiceModel" />
 		<Reference Include="System.ServiceModel.Web" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<ProjectReference Include="..\..\openriaservices\src\OpenRiaServices.Hosting.Wcf\Framework\OpenRiaServices.Hosting.Wcf.csproj" />
-		<ProjectReference Include="..\..\openriaservices\src\OpenRiaServices.Server\Framework\OpenRiaServices.Server.csproj">
-			<Aliases>server,global</Aliases>
-		</ProjectReference>
 	</ItemGroup>
 
 </Project>

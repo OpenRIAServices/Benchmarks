@@ -6,11 +6,9 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using BenchmarkDotNet.Attributes;
-using OpenRiaServices.Client.Benchmarks.Client.Cities;
+using Cities;
 using ClientBenchmarks.Helpers;
 using OpenRiaServices.Client;
-using OpenRiaServices.Client.Benchmarks.Server.Cities;
-using City = OpenRiaServices.Client.Benchmarks.Client.Cities.City;
 
 namespace ClientBenchmarks
 {

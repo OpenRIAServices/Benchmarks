@@ -1,5 +1,4 @@
-﻿extern alias server;
-using System;
+﻿using System;
 using System.CodeDom;
 using System.CodeDom.Compiler;
 using System.Collections.Generic;
@@ -8,14 +7,10 @@ using System.Linq;
 using System.ServiceModel;
 using System.Threading.Tasks;
 using OpenRiaServices;
-using server::OpenRiaServices;
-using server::OpenRiaServices.Server;
+using OpenRiaServices.Server;
 
 namespace OpenRiaServices.Client.Benchmarks.Server.Cities
 {
-    using EntityActionAttribute = server::OpenRiaServices.Server.EntityActionAttribute;
-    using DomainIdentifierAttribute = server::OpenRiaServices.DomainIdentifierAttribute;
-
     /// <summary>
     /// A simple test <see cref="CodeProcessor"/>, does not alter the codegen output in any way.
     /// </summary>

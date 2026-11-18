@@ -1,12 +1,7 @@
-﻿extern alias server;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using server::System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
-using OpenRiaServices;
-
-using RoundtripOriginalAttribute = server::System.ComponentModel.DataAnnotations.RoundtripOriginalAttribute;
 
 namespace OpenRiaServices.Client.Benchmarks.Server.Cities
 {

@@ -1,13 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0</TargetFrameworks>
+		<TargetFrameworks>net11.0</TargetFrameworks>
 		<Nullable>disable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<LangVersion>14</LangVersion>
+		<UseLocalOpenRiaServices>false</UseLocalOpenRiaServices>
+		<UseLocalOpenRiaServices Condition="Exists('..\..\OpenRiaServices\src')">true</UseLocalOpenRiaServices>
 	</PropertyGroup>
 
-	<ItemGroup>
+	<ItemGroup Condition="!$(UseLocalOpenRiaServices)">
+		<PackageReference Include="OpenRiaServices.Server" Version="5.11.0" />
+		<PackageReference Include="OpenRiaServices.Hosting.AspNetCore" Version="1.7.0" />
+	</ItemGroup>
+
+	<ItemGroup Condition="$(UseLocalOpenRiaServices)">
 		<ProjectReference Include="..\..\OpenRiaServices\src\OpenRiaServices.Hosting.AspNetCore\Framework\OpenRiaServices.Hosting.AspNetCore.csproj" />
 	</ItemGroup>
 </Project>

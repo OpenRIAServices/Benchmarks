@@ -9,16 +9,22 @@ using OpenRiaServices.Hosting.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Configure Kestrel to listen on both HTTP and HTTPS
+builder.WebHost.ConfigureKestrel(options =>
+{
+    //options.Limits.Http2.MaxFrameSize = 16 * 1024; // 16 KB, Default 16 Kb
+   options.Limits.Http2.InitialStreamWindowSize = 2 * 1024 * 1024; // 128 KB, Default 768 Kb
+   options.Limits.Http2.InitialConnectionWindowSize = 4 * 1024 * 1024; // 128 KB, Default 1Mb
+});
 
 // Add services to the container.
 builder.Services.AddResponseCompression(o =>
 {
     // Run nettling without compression
     o.EnableForHttps = false;
-    o.Providers.Add<BrotliCompressionProvider>();
     o.Providers.Add<GzipCompressionProvider>();
     o.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes.Concat(
-        new[] { "application/msbin1", "application/msgpack", "application/msgpack2" });
+        new[] { "application/msbin1", "application/msgpack", "application/vnd.msgpack" });
 });
 builder.Services.AddOpenRiaServices()
     .AddXmlSerialization(false)

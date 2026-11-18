@@ -4,7 +4,7 @@ using System.Linq;
 using BenchmarkDotNet.Attributes;
 using ClientBenchmarks.Helpers;
 using OpenRiaServices.Client;
-using OpenRiaServices.Client.Benchmarks.Client.Cities;
+using Cities;
 
 namespace ClientBenchmarks
 {
