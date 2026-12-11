@@ -59,8 +59,11 @@ namespace ClientBenchmarks
         private static MethodInfo s_setterDelegateHelper = typeof(MetaMember).GetMethod(nameof(MetaMember.CreateSetterDelegateHelper), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
         private static MethodInfo s_createMemberHelper = typeof(MetaMember).GetMethod(nameof(MetaMember.CreateMemberHelper), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
 
+        private static readonly MethodInfo s_typedGetterDelegateHelper = typeof(MetaMember).GetMethod(nameof(MetaMember.CreateTypedGetterDelegateHelper), BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+
         private Func<object, object> _getter;
         private Action<object, object> _setter;
+        private Delegate _typedGetter;
 
         public MetaMember(MetaType metaType, PropertyInfo propertyInfo)
         {
@@ -112,6 +115,24 @@ namespace ClientBenchmarks
                 _getter = CreateGetterDelegate(Member);
             }
             return _getter(instance);
+        }
+
+        /// <summary>
+        /// Get the value of the member without boxing (non virtual), same approach as GetTypedGetter in OpenRiaServices.Client
+        /// </summary>
+        public TProp GetValue<TProp>(object instance)
+        {
+            return ((Func<object, TProp>)GetTypedGetter())(instance);
+        }
+
+        public Delegate GetTypedGetter()
+        {
+            if (_typedGetter == null)
+            {
+                var helper = s_typedGetterDelegateHelper.MakeGenericMethod(Member.DeclaringType, Member.PropertyType);
+                _typedGetter = (Delegate)helper.Invoke(null, new[] { Member });
+            }
+            return _typedGetter;
         }
 
         public string GetValueAsString(object instance)
@@ -175,6 +196,18 @@ namespace ClientBenchmarks
             var getter = (Func<T, Tprop>)Delegate.CreateDelegate(typeof(Func<T, Tprop>), getMethod);
             // Add a wrapper which performs boxing of the function
             return (object instance) => (object)getter((T)instance);
+        }
+
+        private static Delegate CreateTypedGetterDelegateHelper<T, Tprop>(PropertyInfo propertyInfo)
+        {
+            var getMethod = propertyInfo.GetGetMethod();
+            if (getMethod == null)
+            {
+                return (Func<object, Tprop>)(obj => throw new ArgumentException("Internal error: No getter"));
+            }
+
+            var getter = (Func<T, Tprop>)Delegate.CreateDelegate(typeof(Func<T, Tprop>), getMethod);
+            return (Func<object, Tprop>)(instance => getter((T)instance));
         }
 
         /// <summary>
