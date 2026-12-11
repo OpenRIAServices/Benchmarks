@@ -12,19 +12,49 @@ using System.Reflection;
 
 namespace ClientBenchmarks
 {
-    [LegacyJitX86Job, RyuJitX64Job]
+    // LegacyJitX86Job removed: legacy x86 JIT is only available on .NET Framework/Windows
+    [RyuJitX64Job]
     [MemoryDiagnoser]
     public class InvokeBenchmarks
     {
         City _city = new City() { CountyName = "Dummy" };
 
+        private PropertyInfo _propertyInfo;
+        private PropertyDescriptor _propertyDescriptor;
+        private MetaMember _metaMember;
+        private MetaMember _virtualMetaMember;
+        private PolyTypeMetaMember _polyTypeMetaMember;
+        private PolyTypeMetaMember<City, string> _typedPolyTypeMetaMember;
+
         [Params(10, 50, 100, 500)]
         public int NumInvocations { get; set; } = 1;
+
+        [GlobalSetup]
+        public void GlobalSetup()
+        {
+            _propertyInfo = typeof(City).GetProperty(nameof(City.CountyName));
+            _propertyDescriptor = TypeDescriptor.GetProperties(typeof(City))[nameof(City.CountyName)];
+
+            _metaMember = new MetaMember(null, _propertyInfo);
+            _virtualMetaMember = MetaMember.CreateMember(null, _propertyInfo);
+            _polyTypeMetaMember = PolyTypeMetaMember.Create(BenchmarkShapes.GetProvider(), _propertyInfo);
+            _typedPolyTypeMetaMember = (PolyTypeMetaMember<City, string>)_polyTypeMetaMember;
+            Console.WriteLine($"// PolyType provider: {_polyTypeMetaMember.ShapeProvider.GetType().FullName}");
+
+            // Warm up lazily created delegates so they are not part of the measurements
+            _propertyInfo.GetValue(_city, null);
+            _propertyDescriptor.GetValue(_city);
+            _metaMember.GetValue(_city);
+            _metaMember.GetValue<string>(_city);
+            _virtualMetaMember.GetValueVirtual(_city);
+            _polyTypeMetaMember.GetValue(_city);
+            _typedPolyTypeMetaMember.GetTypedValue(_city);
+        }
 
         [Benchmark()]
         public object Reflection()
         {
-            var propertyInfo = typeof(City).GetProperty(nameof(City.CountyName));
+            var propertyInfo = _propertyInfo;
 
             object result = null;
             for (int i = 0; i < NumInvocations; ++i)
@@ -34,16 +64,15 @@ namespace ClientBenchmarks
             return result;
         }
 
-        
         [Benchmark(Baseline = true)]
         public object Reflection_PropertyDescriptor()
         {
-            var propertyInfo = TypeDescriptor.GetProperties(typeof(City))[nameof(City.CountyName)];
+            var propertyDescriptor = _propertyDescriptor;
 
             object result = null;
             for (int i = 0; i < NumInvocations; ++i)
             {
-                result = propertyInfo.GetValue(_city);
+                result = propertyDescriptor.GetValue(_city);
             }
             return result;
         }
@@ -79,8 +108,7 @@ namespace ClientBenchmarks
         [Benchmark]
         public object MetaMember_Method()
         {
-            var propertyInfo = typeof(City).GetProperty(nameof(City.CountyName));
-            var member = new MetaMember(null, propertyInfo);
+            var member = _metaMember;
 
             object result = null;
             for (int i = 0; i < NumInvocations; ++i)
@@ -93,8 +121,7 @@ namespace ClientBenchmarks
         [Benchmark]
         public object MetaMember_VirtualMethod()
         {
-            var propertyInfo = typeof(City).GetProperty(nameof(City.CountyName));
-            var member = MetaMember.CreateMember(null, propertyInfo);
+            var member = _virtualMetaMember;
 
             object result = null;
             for (int i = 0; i < NumInvocations; ++i)
@@ -104,6 +131,47 @@ namespace ClientBenchmarks
             return result;
         }
 
+        /// <summary>
+        /// Calls the virtual (boxing) GetValue through the non generic base class
+        /// </summary>
+        [Benchmark]
+        public object PolyType_VirtualMethod()
+        {
+            var member = _polyTypeMetaMember;
+
+            object result = null;
+            for (int i = 0; i < NumInvocations; ++i)
+            {
+                result = member.GetValue(_city);
+            }
+            return result;
+        }
+
+        [Benchmark]
+        public string MetaMember_Typed()
+        {
+            var member = _metaMember;
+
+            string result = null;
+            for (int i = 0; i < NumInvocations; ++i)
+            {
+                result = member.GetValue<string>(_city);
+            }
+            return result;
+        }
+
+        [Benchmark]
+        public string PolyType_Typed()
+        {
+            var member = _typedPolyTypeMetaMember;
+
+            string result = null;
+            for (int i = 0; i < NumInvocations; ++i)
+            {
+                result = member.GetTypedValue(_city);
+            }
+            return result;
+        }
 
         public static Func<object, object> CreatePropertyGetter(System.Reflection.PropertyInfo propertyInfo)
         {
